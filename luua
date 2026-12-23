@@ -1,0 +1,64 @@
+-- SAUI_ENGINE_V5
+require "import"
+import "java.io.ByteArrayOutputStream"
+import "java.io.ByteArrayInputStream"
+import "java.util.zip.GZIPInputStream"
+import "java.lang.String"
+import "java.lang.Byte"
+import "java.lang.reflect.Array"
+import "javax.crypto.Cipher"
+import "javax.crypto.spec.SecretKeySpec"
+import "javax.crypto.spec.IvParameterSpec"
+import "android.util.Base64"
+
+local _n = select("#", ...)
+local _a = {...}
+local _u = table.unpack or unpack
+local _p = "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"
+local _k = {83, 35, 57, 117, 33, 109, 65, 50, 64, 120, 75, 55, 38, 112, 81, 52}
+
+local function _boot()
+  local kc = {}
+  for i = 1, #_k do kc[i] = string.char(_k[i]) end
+  local raw = Base64.decode(_p, Base64.DEFAULT)
+  local totalLen = Array.getLength(raw)
+  local bais = ByteArrayInputStream(raw)
+  local iv = Array.newInstance(Byte.TYPE, 16)
+  bais.read(iv, 0, 16)
+  local encLen = totalLen - 16
+  local encBytes = Array.newInstance(Byte.TYPE, encLen)
+  bais.read(encBytes, 0, encLen)
+
+  local cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+  cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(String(table.concat(kc)).getBytes("UTF-8"), "AES"), IvParameterSpec(iv))
+  local compressed = cipher.doFinal(encBytes)
+
+  local gzis = GZIPInputStream(ByteArrayInputStream(compressed))
+  local out = ByteArrayOutputStream()
+  local buf = Array.newInstance(Byte.TYPE, 4096)
+  while true do
+    local n = gzis.read(buf, 0, 4096)
+    if n < 0 then break end
+    out.write(buf, 0, n)
+  end
+  gzis.close()
+
+  local codeStr = tostring(String(out.toByteArray(), "UTF-8"))
+  local done = false
+  local chunk = load(function()
+    if done then return nil end
+    done = true
+    return codeStr
+  end, "=main.lua", "bt", _G)
+  if not chunk and loadstring then
+    chunk = loadstring(codeStr, "=main.lua")
+  end
+  if chunk then
+    return chunk(_u(_a, 1, _n))
+  end
+end
+
+local _res = {pcall(_boot)}
+if _res[1] then
+  return _u(_res, 2)
+end
