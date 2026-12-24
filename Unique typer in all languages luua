@@ -1,0 +1,379 @@
+require "import"
+import "android.content.Intent"
+import "android.net.Uri"
+import "android.speech.SpeechRecognizer"
+import "android.speech.RecognitionListener"
+import "android.speech.RecognizerIntent"
+import "android.app.AlertDialog"
+import "android.view.WindowManager"
+import "android.view.accessibility.AccessibilityEvent"
+import "android.widget.EditText"
+import "android.widget.LinearLayout"
+import "android.widget.TextView"
+import "android.widget.ListView"
+import "android.widget.ArrayAdapter"
+import "android.text.TextWatcher"
+import "android.content.Context"
+import "android.os.Handler"
+import "android.os.Looper"
+
+local editText = service.getEditText()
+local prefs = service.getSharedPreferences("UniqueTyperPrefs", Context.MODE_PRIVATE)
+local mainHandler = Handler(Looper.getMainLooper())
+local PLUGIN_NAME = "Unique Typer In all languages"
+
+local languages = {
+  {"Afrikaans (South Africa)", "af-ZA"}, {"Albanian (Albania)", "sq-AL"}, {"Amharic (Ethiopia)", "am-ET"},
+  {"Arabic (Algeria)", "ar-DZ"}, {"Arabic (Bahrain)", "ar-BH"}, {"Arabic (Egypt)", "ar-EG"},
+  {"Arabic (Iraq)", "ar-IQ"}, {"Arabic (Israel)", "ar-IL"}, {"Arabic (Jordan)", "ar-JO"},
+  {"Arabic (Kuwait)", "ar-KW"}, {"Arabic (Lebanon)", "ar-LB"}, {"Arabic (Morocco)", "ar-MA"},
+  {"Arabic (Oman)", "ar-OM"}, {"Arabic (Qatar)", "ar-QA"}, {"Arabic (Saudi Arabia)", "ar-SA"},
+  {"Arabic (State of Palestine)", "ar-PS"}, {"Arabic (Tunisia)", "ar-TN"}, {"Arabic (United Arab Emirates)", "ar-AE"},
+  {"Arabic (Yemen)", "ar-YE"}, {"Armenian (Armenia)", "hy-AM"}, {"Azerbaijani (Azerbaijan)", "az-AZ"},
+  {"Basque (Spain)", "eu-ES"}, {"Bengali (Bangladesh)", "bn-BD"}, {"Bengali (India)", "bn-IN"},
+  {"Bosnian (Bosnia and Herzegovina)", "bs-BA"}, {"Bulgarian (Bulgaria)", "bg-BG"}, {"Burmese (Myanmar)", "my-MM"},
+  {"Catalan (Spain)", "ca-ES"}, {"Chinese, Cantonese (Traditional, Hong Kong)", "yue-Hant-HK"},
+  {"Chinese, Mandarin (Simplified, China)", "zh-CN"}, {"Chinese, Mandarin (Traditional, Taiwan)", "zh-TW"},
+  {"Croatian (Croatia)", "hr-HR"}, {"Czech (Czech Republic)", "cs-CZ"}, {"Danish (Denmark)", "da-DK"},
+  {"Dutch (Belgium)", "nl-BE"}, {"Dutch (Netherlands)", "nl-NL"}, {"English (Australia)", "en-AU"},
+  {"English (Canada)", "en-CA"}, {"English (Ghana)", "en-GH"}, {"English (India)", "en-IN"},
+  {"English (Ireland)", "en-IE"}, {"English (Kenya)", "en-KE"}, {"English (New Zealand)", "en-NZ"},
+  {"English (Nigeria)", "en-NG"}, {"English (Pakistan)", "en-PK"}, {"English (Philippines)", "en-PH"},
+  {"English (Singapore)", "en-SG"}, {"English (South Africa)", "en-ZA"}, {"English (Tanzania)", "en-TZ"},
+  {"English (UK)", "en-GB"}, {"English (US)", "en-US"}, {"Estonian (Estonia)", "et-EE"},
+  {"Filipino (Philippines)", "fil-PH"}, {"Finnish (Finland)", "fi-FI"}, {"French (Belgium)", "fr-BE"},
+  {"French (Canada)", "fr-CA"}, {"French (France)", "fr-FR"}, {"French (Switzerland)", "fr-CH"},
+  {"Galician (Spain)", "gl-ES"}, {"Georgian (Georgia)", "ka-GE"}, {"German (Austria)", "de-AT"},
+  {"German (Germany)", "de-DE"}, {"German (Switzerland)", "de-CH"}, {"Greek (Greece)", "el-GR"},
+  {"Gujarati (India)", "gu-IN"}, {"Hebrew (Israel)", "he-IL"}, {"Hindi (India)", "hi-IN"},
+  {"Hungarian (Hungary)", "hu-HU"}, {"Icelandic (Iceland)", "is-IS"}, {"Indonesian (Indonesia)", "id-ID"},
+  {"Italian (Italy)", "it-IT"}, {"Italian (Switzerland)", "it-CH"}, {"Japanese (Japan)", "ja-JP"},
+  {"Javanese (Indonesia)", "jv-ID"}, {"Kannada (India)", "kn-IN"}, {"Kazakh (Kazakhstan)", "kk-KZ"},
+  {"Khmer (Cambodia)", "km-KH"}, {"Korean (South Korea)", "ko-KR"}, {"Lao (Laos)", "lo-LA"},
+  {"Latvian (Latvia)", "lv-LV"}, {"Lithuanian (Lithuania)", "lt-LT"}, {"Macedonian (North Macedonia)", "mk-MK"},
+  {"Malay (Malaysia)", "ms-MY"}, {"Malayalam (India)", "ml-IN"}, {"Marathi (India)", "mr-IN"},
+  {"Mongolian (Mongolia)", "mn-MN"}, {"Nepali (Nepal)", "ne-NP"}, {"Norwegian Bokm氓l (Norway)", "nb-NO"},
+  {"Persian (Iran)", "fa-IR"}, {"Polish (Poland)", "pl-PL"}, {"Portuguese (Brazil)", "pt-BR"},
+  {"Portuguese (Portugal)", "pt-PT"}, {"Punjabi (India)", "pa-IN"}, {"Romanian (Romania)", "ro-RO"},
+  {"Russian (Russia)", "ru-RU"}, {"Serbian (Serbia)", "sr-RS"}, {"Sinhala (Sri Lanka)", "si-LK"},
+  {"Slovak (Slovakia)", "sk-SK"}, {"Slovenian (Slovenia)", "sl-SI"}, {"Spanish (Argentina)", "es-AR"},
+  {"Spanish (Bolivia)", "es-BO"}, {"Spanish (Chile)", "es-CL"}, {"Spanish (Colombia)", "es-CO"},
+  {"Spanish (Costa Rica)", "es-CR"}, {"Spanish (Dominican Republic)", "es-DO"}, {"Spanish (Ecuador)", "es-EC"},
+  {"Spanish (El Salvador)", "es-SV"}, {"Spanish (Guatemala)", "es-GT"}, {"Spanish (Honduras)", "es-HN"},
+  {"Spanish (Mexico)", "es-MX"}, {"Spanish (Nicaragua)", "es-NI"}, {"Spanish (Panama)", "es-PA"},
+  {"Spanish (Paraguay)", "es-PY"}, {"Spanish (Peru)", "es-PE"}, {"Spanish (Puerto Rico)", "es-PR"},
+  {"Spanish (Spain)", "es-ES"}, {"Spanish (Uruguay)", "es-UY"}, {"Spanish (Venezuela)", "es-VE"},
+  {"Sundanese (Indonesia)", "su-ID"}, {"Swahili (Tanzania)", "sw-TZ"}, {"Swahili (Kenya)", "sw-KE"},
+  {"Swedish (Sweden)", "sv-SE"}, {"Tamil (India)", "ta-IN"}, {"Telugu (India)", "te-IN"},
+  {"Thai (Thailand)", "th-TH"}, {"Turkish (Turkey)", "tr-TR"}, {"Ukrainian (Ukraine)", "uk-UA"},
+  {"Urdu (India)", "ur-IN"}, {"Urdu (Pakistan)", "ur-PK"}, {"Uzbek (Uzbekistan)", "uz-UZ"},
+  {"Vietnamese (Vietnam)", "vi-VN"}, {"Zulu (South Africa)", "zu-ZA"}
+}
+
+local selectedLangCode = prefs.getString("lang_code", "ur-PK")
+local selectedLangName = prefs.getString("lang_name", "Urdu (Pakistan)")
+
+local showCustomDialog
+
+local function appendSmartEmojis(text)
+  local emojiEnabled = prefs.getBoolean("emoji_enabled", true)
+  if not emojiEnabled then return text end
+
+  local emojiMap = {
+    ["禺賵卮蹖"] = "馃槉", ["禺賵卮"] = "馃槃", ["賲匕丕賯"] = "馃槃", ["蹃賳爻蹖"] = "馃槀", ["倬蹖丕乇"] = "鉂わ笍",
+    ["賲丨亘鬲"] = "馃槏", ["丿賱"] = "馃挅", ["爻賱丕賲"] = "馃憢", ["卮讴乇蹖蹃"] = "馃檹", ["亘蹃鬲乇蹖賳"] = "馃憤",
+    ["夭亘乇丿爻鬲"] = "馃敟", ["禺賵亘氐賵乇鬲"] = "馃尭", ["倬蹖爻蹝"] = "馃挵", ["乇賵倬蹝"] = "馃捀", ["乇丕鬲"] = "馃寵",
+    ["丿賳"] = "鈽€锔�", ["趩丕卅蹝"] = "鈽�", ["讴丕賲"] = "馃捇", ["賮賵賳"] = "馃摫", ["诏蹖賲"] = "馃幃",
+    ["睾氐蹃"] = "馃槧", ["乇賵賳丕"] = "馃槩", ["禺丿丕 丨丕賮馗"] = "馃憢", ["丿賵爻鬲"] = "馃", ["丕趩诰丕"] = "馃憤",
+    ["賲馗賱賵賲"] = "馃様", ["丿毓賵鬲"] = "馃嵔锔�", ["讴诰丕賳丕"] = "馃崟", ["倬丕賳蹖"] = "馃挧", ["爻賮乇"] = "鉁堬笍",
+    ["啶栢啶多"] = "馃槉", ["啶啶ぞ啶�"] = "鉂わ笍", ["啶оえ啷嵿く啶掂ぞ啶�"] = "馃檹", ["啶呧啷嵿啶�"] = "馃憤",
+    ["happy"] = "馃槉", ["love"] = "鉂わ笍", ["heart"] = "馃挅", ["smile"] = "馃檪", ["laugh"] = "馃槃",
+    ["lol"] = "馃槀", ["thanks"] = "馃檹", ["thank"] = "馃憤", ["good"] = "馃憤", ["great"] = "馃敟",
+    ["fire"] = "馃敟", ["money"] = "馃挵", ["coffee"] = "鈽�", ["tea"] = "馃嵉", ["night"] = "馃寵",
+    ["day"] = "鈽€锔�", ["sun"] = "鈽€锔�", ["phone"] = "馃摫", ["game"] = "馃幃", ["sad"] = "馃槩",
+    ["angry"] = "馃槧", ["hello"] = "馃憢", ["hi"] = "馃憢", ["bye"] = "馃憢", ["friend"] = "馃",
+    ["awesome"] = "馃敟", ["cool"] = "馃槑", ["party"] = "馃帀", ["birthday"] = "馃巶", ["food"] = "馃崟",
+    ["feliz"] = "馃槉", ["amor"] = "鉂わ笍", ["gracias"] = "馃檹", ["bien"] = "馃憤",
+    ["content"] = "馃槉", ["amour"] = "鉂わ笍", ["merci"] = "馃檹"
+  }
+
+  local lowerText = text:lower()
+  local added = {}
+  local appended = {}
+
+  for word, emoji in pairs(emojiMap) do
+    if lowerText:find(word:lower(), 1, true) and not text:find(emoji, 1, true) and not added[emoji] then
+      added[emoji] = true
+      table.insert(appended, emoji)
+    end
+  end
+
+  if #appended == 0 then return text end
+  return text .. " " .. table.concat(appended, " ")
+end
+
+local function buildMenuItems()
+  local emojiStatus = prefs.getBoolean("emoji_enabled", true) and " 鈽� Checked" or " 鈽� Unchecked"
+  return {
+    "Select Language (" .. selectedLangName .. ")",
+    "Auto Emojis" .. emojiStatus,
+    "Send Feedback on WhatsApp",
+    "About " .. PLUGIN_NAME,
+    "Exit"
+  }
+end
+
+local function focusListViewRow(listView, index, silent)
+  mainHandler.postDelayed(function()
+    pcall(function()
+      if listView then
+        listView.setSelection(index)
+        listView.requestFocus()
+        if not silent then
+          listView.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
+        end
+        local targetView = listView.getChildAt(index - listView.getFirstVisiblePosition())
+        if targetView then
+          targetView.requestFocus()
+          if not silent then
+            targetView.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
+          end
+        end
+      end
+    end)
+  end, 150)
+end
+
+function showCustomDialog(defaultIndex)
+  local items = buildMenuItems()
+  local menuAdapter = ArrayAdapter(service, android.R.layout.simple_list_item_1, items)
+
+  local headerLayout = LinearLayout(service)
+  headerLayout.setOrientation(LinearLayout.VERTICAL)
+  headerLayout.setPadding(40, 30, 40, 10)
+  headerLayout.setFocusable(false)
+
+  local titleView1 = TextView(service)
+  titleView1.setText(PLUGIN_NAME)
+  titleView1.setTextSize(18)
+  titleView1.getPaint().setFakeBoldText(true)
+  titleView1.setFocusable(true)
+  titleView1.setFocusableInTouchMode(true)
+  headerLayout.addView(titleView1)
+
+  local titleView2 = TextView(service)
+  titleView2.setText("Developer: Ali Rahman mardanwi")
+  titleView2.setTextSize(14)
+  titleView2.setPadding(0, 8, 0, 0)
+  titleView2.setFocusable(true)
+  titleView2.setFocusableInTouchMode(true)
+  headerLayout.addView(titleView2)
+
+  local mainListView = ListView(service)
+  mainListView.setAdapter(menuAdapter)
+
+  local mainDialog = AlertDialog.Builder(service)
+    .setCustomTitle(headerLayout)
+    .setView(mainListView)
+    .create()
+
+  mainListView.setOnItemClickListener(function(parent, view, which, id)
+    if which == 0 then
+      mainDialog.dismiss()
+
+      local layout = LinearLayout(service)
+      layout.setOrientation(LinearLayout.VERTICAL)
+      layout.setPadding(40, 20, 40, 20)
+
+      local searchBox = EditText(service)
+      searchBox.setHint("Search Language...")
+      layout.addView(searchBox)
+
+      local listView = ListView(service)
+      layout.addView(listView)
+
+      local adapter = ArrayAdapter(service, android.R.layout.simple_list_item_1)
+      for i, v in ipairs(languages) do adapter.add(v[1]) end
+      listView.setAdapter(adapter)
+
+      local pickerTitle = TextView(service)
+      pickerTitle.setText("Select Language (" .. #languages .. " Languages)")
+      pickerTitle.setTextSize(18)
+      pickerTitle.getPaint().setFakeBoldText(true)
+      pickerTitle.setPadding(40, 30, 40, 10)
+      pickerTitle.setFocusable(true)
+      pickerTitle.setFocusableInTouchMode(true)
+
+      local pickerDialog = AlertDialog.Builder(service)
+        .setCustomTitle(pickerTitle)
+        .setView(layout)
+        .setPositiveButton("Go Back", function()
+          showCustomDialog(0)
+        end)
+        .create()
+
+      searchBox.addTextChangedListener(TextWatcher{
+        onTextChanged = function(s, start, before, count)
+          adapter.getFilter().filter(tostring(s))
+        end
+      })
+
+      listView.setOnItemClickListener(function(parent2, view2, position, id2)
+        local selectedName = tostring(adapter.getItem(position))
+        for i, v in ipairs(languages) do
+          if v[1] == selectedName then
+            selectedLangCode = v[2]
+            selectedLangName = v[1]
+
+            local edit = prefs.edit()
+            edit.putString("lang_code", selectedLangCode)
+            edit.putString("lang_name", selectedLangName)
+            edit.commit()
+
+            service.speak("Selected: " .. v[1])
+            pickerDialog.dismiss()
+            showCustomDialog(0)
+            break
+          end
+        end
+      end)
+
+      pickerDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+      pickerDialog.show()
+
+      mainHandler.postDelayed(function()
+        pcall(function()
+          pickerTitle.requestFocus()
+          pickerTitle.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
+        end)
+      end, 150)
+
+    elseif which == 1 then
+      local current = prefs.getBoolean("emoji_enabled", true)
+      local nextState = not current
+      local edit = prefs.edit()
+      edit.putBoolean("emoji_enabled", nextState)
+      edit.commit()
+
+      local updatedItems = buildMenuItems()
+      menuAdapter.clear()
+      for _, label in ipairs(updatedItems) do
+        menuAdapter.add(label)
+      end
+      menuAdapter.notifyDataSetChanged()
+
+      pcall(function()
+        if view and view.setText then
+          view.setText(updatedItems[2])
+        end
+      end)
+
+      service.speak(nextState and "Checked" or "Unchecked")
+      focusListViewRow(mainListView, 1, true)
+
+    elseif which == 2 then
+      pcall(function()
+        local intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/923403676039"))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        service.startActivity(intent)
+      end)
+
+    elseif which == 3 then
+      mainDialog.dismiss()
+
+      local aboutTitle = TextView(service)
+      aboutTitle.setText("About " .. PLUGIN_NAME)
+      aboutTitle.setTextSize(18)
+      aboutTitle.getPaint().setFakeBoldText(true)
+      aboutTitle.setPadding(40, 30, 40, 10)
+      aboutTitle.setFocusable(true)
+      aboutTitle.setFocusableInTouchMode(true)
+
+      local aboutDialog = AlertDialog.Builder(service)
+        .setCustomTitle(aboutTitle)
+        .setMessage(PLUGIN_NAME .. "\nDeveloper: Ali Rahman mardanwi\n\n鈥� Advanced Voice Typing & Speech Recognition Extension designed specifically for Android Accessibility Tools.\n鈥� Supports 100+ global languages and dialects with instant speech-to-text conversion.\n鈥� Features Smart Auto-Punctuation (automatically adds full stops / question marks where needed).\n鈥� Intelligent Auto-Emoji insertion based on spoken keywords and expressions in multiple languages.\n鈥� Automatically saves user preferences and provides quick navigation menus.\n\nHow to Use (Step by Step):\n1. Focus on any text box (EditText) and trigger the plugin to start voice typing.\n2. Speak clearly; the text is auto-punctuated and inserted into the field.\n3. If no text box is focused, the menu opens automatically.\n4. Open Select Language to search and save your preferred language.\n5. Toggle Auto Emojis [Checked]/[Unchecked] to enable or disable keyword emojis.")
+        .setPositiveButton("OK", function()
+          showCustomDialog(3)
+        end)
+        .create()
+      aboutDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+      aboutDialog.show()
+
+      mainHandler.postDelayed(function()
+        pcall(function()
+          aboutTitle.requestFocus()
+          aboutTitle.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
+        end)
+      end, 150)
+
+    elseif which == 4 then
+      mainDialog.dismiss()
+    end
+  end)
+
+  mainDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+  mainDialog.show()
+
+  if defaultIndex and defaultIndex > 0 then
+    focusListViewRow(mainListView, defaultIndex, false)
+  else
+    mainHandler.postDelayed(function()
+      pcall(function()
+        titleView1.requestFocus()
+        titleView1.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
+      end)
+    end, 150)
+  end
+end
+
+if not editText then
+  showCustomDialog(0)
+  return
+end
+
+local context = service.getApplicationContext()
+local speechRec = SpeechRecognizer.createSpeechRecognizer(context)
+
+local listener = RecognitionListener {
+  onReadyForSpeech = function(params) end,
+  onBeginningOfSpeech = function() end,
+  onRmsChanged = function(rmsdB) end,
+  onBufferReceived = function(buffer) end,
+  onEndOfSpeech = function() end,
+  onError = function(errorCode)
+    pcall(function() speechRec.destroy() end)
+  end,
+  onResults = function(results)
+    pcall(function()
+      if results then
+        local resultsArray = results.getParcelableArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+        if resultsArray and resultsArray.size() > 0 then
+          local spokenText = tostring(resultsArray.get(0))
+          if not spokenText:match("[.?!蹟]$") then
+            spokenText = spokenText .. (selectedLangCode:find("ur") and "蹟" or ".")
+          end
+          spokenText = appendSmartEmojis(spokenText)
+          service.insertText(editText, spokenText)
+
+          mainHandler.postDelayed(function()
+            pcall(function()
+              editText.requestFocus()
+              editText.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
+            end)
+          end, 200)
+        end
+      end
+    end)
+    pcall(function() speechRec.destroy() end)
+  end,
+  onPartialResults = function(partialResults) end,
+  onEvent = function(eventType, params) end
+}
+
+local intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLangCode)
+intent.putExtra("android.speech.extra.EXTRA_ADDITIONAL_LANGUAGES", {selectedLangCode})
+
+speechRec.setRecognitionListener(listener)
+speechRec.startListening(intent)
