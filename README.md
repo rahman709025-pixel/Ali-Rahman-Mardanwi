@@ -1,1 +1,0 @@
-# Ali-Rahman-Mardanwi
